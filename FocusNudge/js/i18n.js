@@ -11,7 +11,6 @@ window.STRINGS = {
     goalNote: "Đây là ý định, không phải ổ khóa.",
     hoursShort: "{n} giờ",
     permTitle: "Quyền theo dõi thời gian dùng",
-    permBody: "App chỉ cần biết ứng dụng nào mở bao lâu. Không cần nội dung chat, ảnh, hay lịch sử gõ phím.",
     permAllow: "Dùng dữ liệu mẫu",
     permSkip: "Tiếp tục khi chưa cấp quyền",
     ofGoal: "trong mục tiêu {goal}",
