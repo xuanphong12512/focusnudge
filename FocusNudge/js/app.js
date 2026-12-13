@@ -1,5 +1,15 @@
 (function () {
-  const APPS = SAMPLE.apps;
+  const APPS = [
+    { id: "instagram", name: "Instagram", color: "#c43b6b", mark: "Ig" },
+    { id: "tiktok", name: "TikTok", color: "#24302a", mark: "Tk" },
+    { id: "youtube", name: "YouTube", color: "#c4473a", mark: "Yt" },
+    { id: "messenger", name: "Messenger", color: "#2d6fbf", mark: "Ms" },
+    { id: "zalo", name: "Zalo", color: "#1a6fe0", mark: "Za" },
+    { id: "chrome", name: "Chrome", color: "#3d6ad4", mark: "Ch" },
+    { id: "notion", name: "Notion", color: "#3c4340", mark: "No" },
+    { id: "canvas", name: "Canvas", color: "#b4232c", mark: "Cv" },
+    { id: "spotify", name: "Spotify", color: "#1f8a45", mark: "Sp" }
+  ];
   const KEY = "focusnudge.v2";
   const DURATIONS = [
     { id: "demo", sec: 15 },
@@ -20,10 +30,9 @@
       nudgeOn: true,
       usageAccess: true,
       dataCleared: false,
-      dataSource: "live",
       log: {},
       tracker: null,
-      session: { appId: "instagram", minutes: 28, snoozeUntil: 0 },
+      session: { appId: "instagram", snoozeUntil: 0 },
       focusSessions: 0,
       focus: { status: "idle", durationSec: 25 * 60, endsAt: null, remainingMs: null },
       view: "home",
@@ -84,7 +93,6 @@
   /* ---------- time + data ---------- */
 
   function appById(id) { return APPS.find(function (a) { return a.id === id; }) || APPS[0]; }
-  function live() { return state.dataSource === "live"; }
   function hasUsage() { return state.usageAccess && !state.dataCleared; }
 
   function dayStart(offset) {
@@ -102,14 +110,12 @@
 
   /* Minutes for one app on a day: offset 0 = today, -1 = yesterday. */
   function appMin(id, offset) {
-    if (!live()) return offset >= -6 ? SAMPLE.minutes[id][offset + 6] : 0;
     const d = dayLog(offset);
     if (!d || !d[id]) return 0;
     return Math.round(d[id].reduce(function (s, n) { return s + n; }, 0) / 60);
   }
 
   function prevWeekTotal() {
-    if (!live()) return SAMPLE.prevWeekMinutes;
     let sum = 0;
     for (let off = -13; off <= -7; off += 1) APPS.forEach(function (a) { sum += appMin(a.id, off); });
     return sum;
@@ -126,7 +132,7 @@
         byApp[a.id] = m;
         total += m;
       });
-      const tracked = !live() || !!dayLog(off);
+      const tracked = !!dayLog(off);
       return { label: t("wd" + ((date.getDay() + 6) % 7)), byApp: byApp, total: total, tracked: tracked, met: tracked && total <= state.dailyGoal };
     });
     const rank = function (get) {
@@ -167,7 +173,6 @@
   /* ---------- real-time recording ---------- */
 
   function sessionNow() {
-    if (!live()) return state.session;
     const tr = state.tracker;
     return tr
       ? { appId: tr.appId, minutes: Math.floor((Date.now() - tr.sessStart) / 60000) }
@@ -205,7 +210,7 @@
 
   function tickTracker() {
     const tr = state.tracker;
-    if (!tr || !live()) return;
+    if (!tr) return;
     const now = Date.now();
     document.querySelectorAll("[data-track]").forEach(function (n) { n.textContent = clock(now - tr.startedAt); });
     document.title = "● " + clock(now - tr.startedAt) + " · " + appById(tr.appId).name;
@@ -251,10 +256,6 @@
 
   function appMark(app) {
     return '<span class="mark" style="background:' + app.color + '">' + esc(app.mark) + "</span>";
-  }
-
-  function seg(action, id, label, on) {
-    return '<button type="button" data-action="' + action + '" data-id="' + id + '" class="' + (on ? "is-on" : "") + '">' + esc(label) + "</button>";
   }
 
   function switchBtn(action, on) {
@@ -348,22 +349,19 @@
 
   function goalStep() {
     return "<h2>" + esc(t("goalTitle")) + '</h2><p class="sub">' + esc(t("goalHint")) + "</p>" + langSwitch() + presets() +
-      '<p class="goal-readout">' + esc(longTime(state.dailyGoal)) + "</p>" + stepper("goal", state.dailyGoal, 60) +
-      '<p class="note-inline">' + esc(t("goalNote")) + "</p>";
+      '<p class="goal-readout">' + esc(longTime(state.dailyGoal)) + "</p>" + stepper("goal", state.dailyGoal, 60);
   }
 
   function permission() {
     return "<h2>" + esc(t("permTitle")) + '</h2><p class="sub">' + esc(t("permBody")) + '</p><p class="sub">' + esc(t("trkNote")) + "</p>" +
       '<div style="display:grid;gap:8px">' +
-      '<button class="btn" type="button" data-action="allow" data-source="live">' + esc(t("permLive")) + "</button>" +
-      '<button class="btn-ghost" type="button" data-action="allow" data-source="sample">' + esc(t("permAllow")) + "</button>" +
-      '<button class="btn-ghost" type="button" data-action="skip-perm">' + esc(t("permSkip")) + "</button></div>";
+      '<button class="btn" type="button" data-action="allow">' + esc(t("permLive")) + "</button></div>";
   }
 
   /* ---------- home ---------- */
 
   function trackerCard() {
-    if (!live() || !hasUsage()) return "";
+    if (!hasUsage()) return "";
     const tr = state.tracker;
     if (tr) {
       const app = appById(tr.appId);
@@ -486,7 +484,6 @@
 
   function profile() {
     return "<h2>" + esc(t("profileTitle")) + "</h2>" + langSwitch() +
-      '<article class="card"><h3>' + esc(t("srcTitle")) + '</h3><p class="sub">' + esc(t("srcHint")) + '</p><div class="seg">' + seg("source", "live", t("srcLive"), live()) + seg("source", "sample", t("srcSample"), !live()) + "</div></article>" +
       '<article class="card"><h3>' + esc(t("notif")) + "</h3>" + toggleRow("toggle-nudge", t("nudgeToggle"), state.nudgeOn) +
       '<h3 style="margin-top:12px">' + esc(t("freq")) + '</h3><div class="choices" style="margin-top:8px">' +
       [[25, "freqNormal"], [40, "freqFewer"]].map(function (f) {
@@ -531,9 +528,8 @@
     if (n) n.scrollTop = top;
   }
 
-  function finishOnboarding(allow, source) {
-    state.usageAccess = allow;
-    if (source) state.dataSource = source;
+  function finishOnboarding() {
+    state.usageAccess = true;
     state.dataCleared = false;
     state.onboarded = true;
     state.view = "home";
@@ -558,8 +554,7 @@
     next: function () { state.step = 1; },
     preset: function (el) { state.dailyGoal = Number(el.dataset.min); },
     goal: function (el) { state.dailyGoal = clamp(state.dailyGoal + Number(el.dataset.delta), 60, 480); },
-    "skip-perm": function () { finishOnboarding(false); return "stop"; },
-    allow: function (el) { finishOnboarding(true, el.dataset.source === "sample" ? "sample" : "live"); return "stop"; },
+    allow: function () { finishOnboarding(); return "stop"; },
     go: function (el) { go(el.dataset.view); return "stop"; },
     "open-app": function (el) { state.detailId = el.dataset.id; go("detail"); return "stop"; },
     "limit-app": function (el) { state.limitApp = el.dataset.id; },
@@ -588,14 +583,12 @@
       return "stop";
     },
     "nudge-break": function () {
-      state.session.minutes = 0;
       stopTracker();
       state.sheet = null;
       showToast(t("breakToast"));
       return "stop";
     },
     "nudge-done": function () {
-      state.session.minutes = 0;
       state.session.snoozeUntil = 0;
       stopTracker();
       state.sheet = null;
@@ -625,10 +618,6 @@
       finishFocus(left <= 1000);
       return "stop";
     },
-    source: function (el) {
-      state.dataSource = el.dataset.id === "sample" ? "sample" : "live";
-      if (!live() && state.tracker) stopTracker();
-    },
     "toggle-nudge": function () { state.nudgeOn = !state.nudgeOn; },
     "toggle-usage": function () {
       state.usageAccess = !state.usageAccess;
@@ -641,7 +630,6 @@
       state.confirmDelete = false;
       state.log = {};
       state.tracker = null;
-      state.session.minutes = 0;
       save();
       showToast(t("deletedToast"));
       return "stop";
@@ -649,7 +637,6 @@
     restore: function () {
       state.dataCleared = false;
       state.usageAccess = true;
-      state.session = { appId: "instagram", minutes: 28, snoozeUntil: 0 };
       save();
       showToast(t("restoreToast"));
       return "stop";
